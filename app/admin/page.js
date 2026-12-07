@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { VENUE, COUPLE, LIVE_WINDOW_MS } from "@/lib/config";
 import { formatDistance, timeAgo } from "@/lib/geo";
 import QrGenerator from "./QrGenerator";
+import VenueSettings from "./VenueSettings";
 
 const AdminMap = dynamic(() => import("./AdminMap"), { ssr: false });
 
@@ -75,6 +76,7 @@ export default function AdminPage() {
   }
 
   const guests = data?.guests || [];
+  const venue = data?.venue || VENUE;
   const live = guests.filter((g) => Date.now() - g.updatedAt < LIVE_WINDOW_MS);
   const arrived = guests.filter((g) => g.distanceKm <= 0.15);
 
@@ -83,7 +85,7 @@ export default function AdminPage() {
       <div className="row no-print" style={{ marginBottom: 16 }}>
         <div>
           <h1 style={{ margin: 0, color: "var(--accent)" }}>{COUPLE}</h1>
-          <div className="muted small">Guest tracker · {VENUE.name}</div>
+          <div className="muted small">Guest tracker · {venue.name} ({venue.lat.toFixed(4)}, {venue.lng.toFixed(4)})</div>
         </div>
         <div className="spacer" />
         <button className="btn ghost sm" onClick={() => { sessionStorage.removeItem(PW_KEY); setPw(null); }}>Sign out</button>
@@ -97,6 +99,7 @@ export default function AdminPage() {
 
       <div className="tabs no-print">
         <button className={`tab ${tab === "guests" ? "active" : ""}`} onClick={() => setTab("guests")}>Guests ({guests.length})</button>
+        <button className={`tab ${tab === "venue" ? "active" : ""}`} onClick={() => setTab("venue")}>Venue</button>
         <button className={`tab ${tab === "qr" ? "active" : ""}`} onClick={() => setTab("qr")}>QR codes</button>
       </div>
 
@@ -108,7 +111,7 @@ export default function AdminPage() {
             <div className="stat"><b>{arrived.length}</b><span className="muted small">At venue</span></div>
           </div>
 
-          <AdminMap guests={guests} focusKey={focus} />
+          <AdminMap guests={guests} venue={venue} focusKey={focus} />
 
           <div className="card table-wrap">
             {guests.length === 0 ? (
@@ -151,6 +154,8 @@ export default function AdminPage() {
           )}
         </div>
       )}
+
+      {tab === "venue" && <VenueSettings venue={venue} password={pw} onSaved={async () => setData(await load(pw))} />}
 
       {tab === "qr" && <QrGenerator />}
     </main>

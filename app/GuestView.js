@@ -14,6 +14,7 @@ export default function GuestView() {
   const params = useSearchParams();
   const name = (params.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 60);
 
+  const [venue, setVenue] = useState(VENUE);
   const [status, setStatus] = useState("asking"); // asking | tracking | denied | unavailable | unsupported
   const [pos, setPos] = useState(null);
   const [synced, setSynced] = useState(null);
@@ -62,6 +63,13 @@ export default function GuestView() {
   }, [send]);
 
   useEffect(() => {
+    fetch("/api/venue", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j?.venue && setVenue(j.venue))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     start();
     const hb = setInterval(() => {
       if (document.visibilityState === "visible" && latest.current) send(latest.current, true);
@@ -75,9 +83,9 @@ export default function GuestView() {
     };
   }, [start, send]);
 
-  const km = pos ? distanceKm(pos.lat, pos.lng, VENUE.lat, VENUE.lng) : null;
+  const km = pos ? distanceKm(pos.lat, pos.lng, venue.lat, venue.lng) : null;
   const arrived = km != null && km <= ARRIVED_KM;
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${VENUE.lat},${VENUE.lng}`;
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`;
 
   return (
     <main className="wrap stack">
@@ -92,8 +100,8 @@ export default function GuestView() {
       <section className="card center stack">
         <div>
           <div className="muted small">Venue</div>
-          <h2 style={{ margin: "4px 0 0" }}>{VENUE.name}</h2>
-          {VENUE.address && <div className="muted small">{VENUE.address}</div>}
+          <h2 style={{ margin: "4px 0 0" }}>{venue.name}</h2>
+          {venue.address && <div className="muted small">{venue.address}</div>}
         </div>
 
         {status === "asking" && (

@@ -1,6 +1,5 @@
-import { VENUE } from "@/lib/config";
 import { distanceKm, guestKey } from "@/lib/geo";
-import { getGuest, saveGuest } from "@/lib/store";
+import { getGuest, getVenue, saveGuest } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +24,8 @@ export async function POST(req) {
 
   const key = guestKey(name);
   const now = Date.now();
-  const prev = await getGuest(key);
-  const dist = distanceKm(lat, lng, VENUE.lat, VENUE.lng);
+  const [prev, venue] = await Promise.all([getGuest(key), getVenue()]);
+  const dist = distanceKm(lat, lng, venue.lat, venue.lng);
 
   await saveGuest(key, {
     name: prev?.name || name,

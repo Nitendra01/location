@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { VENUE, LIVE_WINDOW_MS } from "@/lib/config";
+import { LIVE_WINDOW_MS } from "@/lib/config";
 import { formatDistance, timeAgo } from "@/lib/geo";
 
 // Leaflet map showing the venue and every guest's latest position.
-export default function AdminMap({ guests, focusKey }) {
+export default function AdminMap({ guests, venue, focusKey }) {
   const el = useRef(null);
   const map = useRef(null);
   const L = useRef(null);
   const layer = useRef(null);
+  const venueMarker = useRef(null);
   const markers = useRef({});
   const fitted = useRef(false);
 
@@ -19,18 +20,18 @@ export default function AdminMap({ guests, focusKey }) {
       const leaflet = (await import("leaflet")).default;
       if (cancelled || map.current) return;
       L.current = leaflet;
-      map.current = leaflet.map(el.current).setView([VENUE.lat, VENUE.lng], 13);
+      map.current = leaflet.map(el.current).setView([venue.lat, venue.lng], 13);
       leaflet
         .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: "© OpenStreetMap",
         })
         .addTo(map.current);
-      leaflet
-        .marker([VENUE.lat, VENUE.lng], {
+      venueMarker.current = leaflet
+        .marker([venue.lat, venue.lng], {
           icon: leaflet.divIcon({ html: "💒", className: "", iconSize: [30, 30], iconAnchor: [15, 15] }),
         })
-        .bindPopup(`<b>${VENUE.name}</b><br/>Venue`)
+        .bindPopup(`<b>${escape(venue.name)}</b><br/>Venue`)
         .addTo(map.current);
       layer.current = leaflet.layerGroup().addTo(map.current);
       draw();
@@ -46,9 +47,13 @@ export default function AdminMap({ guests, focusKey }) {
   function draw() {
     const leaflet = L.current;
     if (!leaflet || !layer.current) return;
+    if (venueMarker.current) {
+      venueMarker.current.setLatLng([venue.lat, venue.lng]);
+      venueMarker.current.setPopupContent(`<b>${escape(venue.name)}</b><br/>Venue`);
+    }
     layer.current.clearLayers();
     markers.current = {};
-    const pts = [[VENUE.lat, VENUE.lng]];
+    const pts = [[venue.lat, venue.lng]];
     for (const g of guests) {
       if (g.lat == null) continue;
       const live = Date.now() - g.updatedAt < LIVE_WINDOW_MS;
@@ -76,7 +81,7 @@ export default function AdminMap({ guests, focusKey }) {
     }
   }
 
-  useEffect(draw, [guests]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(draw, [guests, venue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const m = markers.current[focusKey?.key];
