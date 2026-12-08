@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { VENUE, COUPLE, LIVE_WINDOW_MS } from "@/lib/config";
-import { formatDistance, timeAgo } from "@/lib/geo";
+import { formatDistance, timeAgo, timeRemaining } from "@/lib/geo";
 import QrGenerator from "./QrGenerator";
 import VenueSettings from "./VenueSettings";
 
@@ -123,13 +123,22 @@ export default function AdminPage() {
                 </thead>
                 <tbody>
                   {guests.map((g) => {
-                    const isLive = Date.now() - g.updatedAt < LIVE_WINDOW_MS;
+                    const isLive = !g.stoppedAt && Date.now() - g.updatedAt < LIVE_WINDOW_MS;
+                    const rem = !g.stoppedAt ? timeRemaining(g.shareUntil) : null;
                     return (
                       <tr key={g.key}>
-                        <td><b>{g.name}</b></td>
+                        <td>
+                          <b>{g.name}</b>
+                          {g.source === "android" && (
+                            <span className="muted small" style={{ marginLeft: 6 }}>
+                              📱 {rem || "App"}
+                            </span>
+                          )}
+                        </td>
                         <td>
                           {g.distanceKm <= 0.15 ? <span className="pill live">Arrived 🎉</span>
                             : isLive ? <span className="pill live"><span className="dot" /> Live</span>
+                            : g.stoppedAt ? <span className="pill">Stopped</span>
                             : <span className="pill"><span className="dot" /> Offline</span>}
                         </td>
                         <td>{formatDistance(g.distanceKm)}</td>

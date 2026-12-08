@@ -41,6 +41,8 @@ Without Redis credentials the app uses an in-memory store that is lost on restar
 ## Notes
 
 - Browsers only allow location access on **HTTPS** or localhost. Vercel serves HTTPS by default.
-- Location is shared only while the guest has the page open. Browsers don't allow background tracking from a website.
+- **8-Hour Background Sharing (Android App):** Because mobile browsers pause GPS when the phone screen locks, this repo includes a companion Android app in [`android-app/`](./android-app) built automatically via GitHub Actions (`.github/workflows/build-apk.yml`) and published to [Releases](https://github.com/Nitendra01/location/releases/latest/download/wedding-locator.apk).
+  - Guests scan their personal QR code (`/?name=Priya%20Sharma`), install the lightweight APK once, and tap **Start 8-Hour Sharing in App**.
+  - They grant Android location permission **once**, and a Foreground Service with a visible countdown notification shares their live arrival for **8 hours** (even with the screen off), then stops automatically. Guests can tap **Stop Sharing** anytime from the app or the Android notification.
 - Guests are matched by name, ignoring case and extra spaces, so give each guest a unique name.
 - The distance shown is the straight-line distance. "Get directions" opens Google Maps for the road route.

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { VENUE, COUPLE } from "@/lib/config";
+import { VENUE, COUPLE, APK_URL } from "@/lib/config";
 import { distanceKm, formatDistance } from "@/lib/geo";
 
 const SEND_EVERY_MS = 10_000;   // at most one update every 10s while moving
@@ -15,6 +15,7 @@ export default function GuestView() {
   const name = (params.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 60);
 
   const [venue, setVenue] = useState(VENUE);
+  const [origin, setOrigin] = useState("");
   const [status, setStatus] = useState("asking"); // asking | tracking | denied | unavailable | unsupported
   const [pos, setPos] = useState(null);
   const [synced, setSynced] = useState(null);
@@ -63,6 +64,7 @@ export default function GuestView() {
   }, [send]);
 
   useEffect(() => {
+    setOrigin(window.location.origin);
     fetch("/api/venue", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j?.venue && setVenue(j.venue))
@@ -86,6 +88,9 @@ export default function GuestView() {
   const km = pos ? distanceKm(pos.lat, pos.lng, venue.lat, venue.lng) : null;
   const arrived = km != null && km <= ARRIVED_KM;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${venue.lat},${venue.lng}`;
+  const deepLink = origin
+    ? `weddinglocator://share?server=${encodeURIComponent(origin)}&name=${encodeURIComponent(name)}&autostart=1`
+    : "#";
 
   return (
     <main className="wrap stack">
@@ -145,10 +150,31 @@ export default function GuestView() {
       </section>
 
       {name && (
+        <section className="card stack">
+          <div>
+            <h2 style={{ margin: "0 0 4px", fontSize: "1.2rem", color: "var(--accent)" }}>
+              📱 Share Live Location for 8 Hours (Android)
+            </h2>
+            <p className="muted small" style={{ margin: 0 }}>
+              Browsers pause location when your screen locks. Use our lightweight Android app to grant permission once
+              and share your live arrival for 8 hours in the background (with a Stop button in your notification bar).
+            </p>
+          </div>
+          <div className="row">
+            <a className="btn" href={deepLink}>🚀 Start 8-Hour Sharing in App</a>
+            <a className="btn ghost" href={APK_URL} target="_blank" rel="noreferrer">⬇ Download Android APK</a>
+          </div>
+          <div className="muted small">
+            First time? Tap <b>Download Android APK</b> and install it, then come back to this page and tap{" "}
+            <b>Start 8-Hour Sharing in App</b>.
+          </div>
+        </section>
+      )}
+
+      {name && (
         <p className="notice">
-          While this page is open, your live location is shared with the hosts so they can help coordinate your
-          arrival. Close the page to stop sharing.
-          {synced && <span className="pill live" style={{ marginLeft: 8 }}><span className="dot" /> Sharing</span>}
+          While this browser tab is open, your live location is also shared with the hosts.
+          {synced && <span className="pill live" style={{ marginLeft: 8 }}><span className="dot" /> Browser sharing</span>}
         </p>
       )}
     </main>
