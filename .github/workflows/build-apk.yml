@@ -19,24 +19,28 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Set up Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
-      - name: Build signed APK
-        working-directory: android-app
+      - name: Accept Android SDK licenses and build signed APK
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          gradle assembleRelease --no-daemon
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          mkdir -p "$SDK/licenses"
+          printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\nd56f5187479451eabf01fb78af6dfcb131a6481e\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK/licenses/android-sdk-license"
+
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+
+          cd android-app
+          /tmp/gradle-8.7/bin/gradle assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk wedding-locator.apk
+          ls -lh wedding-locator.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -45,11 +49,14 @@ jobs:
           path: android-app/wedding-locator.apk
 
       - name: Publish latest APK release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: apk-latest
-          name: Wedding Locator Android App (8-Hour Live Sharing)
-          body: |
-            Install `wedding-locator.apk` on Android to grant location permission once and share your live arrival with the wedding hosts for 8 hours (even with the screen off).
-          make_latest: true
-          files: android-app/wedding-locator.apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest android-app/wedding-locator.apk --clobber
+          else
+            gh release create apk-latest android-app/wedding-locator.apk \
+              --title "Wedding Locator Android App (8-Hour Live Sharing)" \
+              --notes "Install wedding-locator.apk on Android to grant location permission once and share your live arrival with the wedding hosts for 8 hours (even with the screen off)." \
+              --latest
+          fi
